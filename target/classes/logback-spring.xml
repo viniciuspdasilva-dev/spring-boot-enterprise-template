@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+
+<configuration>
+    <spring-profile name="dev, local"> <!--Definições de logs para ambiente local e dev-->
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <!-- O padrão abaixo inclui [%X{traceId}] e [%X{spanId}], capturados automaticamente via MDC pelo Micrometer -->
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - [TraceID: %X{traceId:-N/A}] - %msg%n
+            </pattern>
+        </appender>
+
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </spring-profile>
+
+    <!-- Perfil de Produção / Cloud: Saída puramente estruturada em JSON -->
+    <springProfile name="prod,cloud">
+        <appender name="JSON_CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
+                <layout class="ch.qos.logback.classic.PatternLayout">
+                    <!-- Geramos uma estrutura JSON válida contendo metadados cruciais da aplicação -->
+                    <pattern>
+                        {
+                        "timestamp": "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX}",
+                        "level": "%level",
+                        "thread": "%thread",
+                        "logger": "%logger",
+                        "message": "%replace(%msg){'\"', '\\\"'}",
+                        "traceId": "%X{traceId:-N/A}",
+                        "spanId": "%X{spanId:-N/A}",
+                        "exception": "%ex{full}"
+                        }%n
+                    </pattern>
+                </layout>
+            </encoder>
+        </appender>
+
+        <root level="INFO">
+            <appender-ref ref="JSON_CONSOLE"/>
+        </root>
+    </springProfile>
+</configuration>

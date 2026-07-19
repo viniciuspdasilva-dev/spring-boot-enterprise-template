@@ -1,0 +1,42 @@
+{
+  "realm": "enterprise-realm",
+  "enabled": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "ROLE_ADMIN",
+        "description": "Role administrativa para acesso total"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "spring-enterprise-api",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "arquiteto@empresa.com",
+      "email": "arquiteto@empresa.com",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Arquiteto",
+      "lastName": "Enterprise",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ROLE_ADMIN"
+      ]
+    }
+  ]
+}

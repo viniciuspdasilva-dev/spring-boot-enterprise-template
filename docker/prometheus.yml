@@ -1,0 +1,11 @@
+global:
+  scrape_interval: 5s # Intervalo rápido para testar localmente sem esperar muito
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: 'spring-boot-app'
+    metrics_path: '/actuator/prometheus' # Endpoint nativo do Micrometer
+    static_configs:
+      # 'host.docker.internal' permite que o container do Prometheus acesse
+      # a sua aplicação rodando na sua máquina física (fora do Docker) na porta 8080
+      - targets: [ '172.18.64.1:8080' ]

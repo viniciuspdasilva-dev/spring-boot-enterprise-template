@@ -1,0 +1,72 @@
+logging:
+  level:
+    org.springframework.security: TRACE
+spring:
+  application:
+    name: spring-boot-enterprise-template # Nome do serviço que aparecerá no Jaeger/Grafana
+
+  # Configuração de Threads Virtuais (Java 21) para escalabilidade massiva
+  threads:
+    virtual:
+      enabled: true
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Adicione esta linha:
+          issuer-uri: http://localhost:8081/realms/enterprise-realm
+
+          jwk-set-uri: http://localhost:8081/realms/enterprise-realm/protocol/openid-connect/certs
+
+# ===================================================================
+# CONFIGURAÇÕES DE INFRATRANSVERSAL (ACTUATOR & OBSERVABILIDADE)
+# ===================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        # Expõe apenas o necessário para produção. Nunca use '*' em ambientes corporativos.
+        include: health, info, prometheus
+  endpoint:
+    health:
+      show-details: always # Mostra o status do banco, disco, etc. detalhadamente
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+  # Configuração de Rastreamento (Micrometer Tracing + OpenTelemetry)
+  tracing:
+    sampling:
+      probability: 1.0 # 1.0 significa 100% das requisições mapeadas (reduzir em produção real para ex: 0.1)
+
+  # Direcionamento dos Traces para o coletor gRPC do Jaeger
+  otlp:
+    tracing:
+      endpoint: http://localhost:4318/v1/traces
+
+
+# ===================================================================
+# CONFIGURAÇÕES DE RESILIÊNCIA (RESILIENCE4J)
+# ===================================================================
+resilience4j:
+  # 1. CIRCUIT BREAKER
+  circuitbreaker:
+    instances:
+      backendBff: # Nome da instância do seu circuito (usado via anotação no código)
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10          # Analisa as últimas 10 requisições
+        minimumNumberOfCalls: 5         # Quantidade mínima de chamadas antes de calcular a taxa de erro
+        failureRateThreshold: 50        # Se 50% das chamadas falharem, o circuito ABRE (bloqueia requisições)
+        waitDurationInOpenState: 15s    # Tempo que o circuito fica aberto antes de tentar recuperar (Half-Open)
+        permittedNumberOfCallsInHalfOpenState: 3 # Requisições de teste permitidas no estado Half-Open
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+
+  # 2. RATE LIMITER (Proteção contra DoS / Fair Use)
+  ratelimiter:
+    instances:
+      globalLimiter:
+        limitForPeriod: 50         # Máximo de requisições permitidas...
+        limitRefreshPeriod: 1s       # ...dentro deste período de 1 segundo
+        timeoutDuration: 500ms       # Tempo que uma requisição espera na fila antes de ser rejeitada com 429 Too Many Requests

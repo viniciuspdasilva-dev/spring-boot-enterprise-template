@@ -1,0 +1,68 @@
+networks:
+  observability-net:
+    driver: bridge
+
+
+services:
+  jaeger:
+    image: jaegertracing/all-in-one:1.57
+    ports:
+      - "16686:16686" # Interface Web do Jaeger (UI)
+      - "4317:4317" # Porta gRPC do OpenTelemetry (Sua API enviará dados por aqui)
+      - "4318:4318" # Porta HTTP do OpenTelemetry
+    networks:
+      - observability-net
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    container_name: enterprise-prometheus
+    networks:
+      - observability-net
+    ports:
+      - "9090:9090"# Interface Web do Prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    restart: unless-stopped
+    depends_on:
+      - jaeger
+
+  grafana:
+    image: grafana/grafana:10.4.1
+    container_name: enterprise-grafana
+    networks:
+      - observability-net
+    ports:
+      - "3000:3000" # Interface Web do Grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+
+    # 4. KEYCLOAK (Identity and Access Management)
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0
+    container_name: enterprise-keycloak
+    networks:
+      - observability-net
+    ports:
+      - "8081:8080" # Mapeado na porta 8081 para não conflitar com a sua aplicação Spring (8080)
+    volumes:
+      # Mapeia o arquivo de configuração para a pasta de importação do Keycloak
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json
+    environment:
+      - KEYCLOAK_ADMIN=admin
+      - KEYCLOAK_ADMIN_PASSWORD=admin
+    # Comando para iniciar em modo de desenvolvimento importando o arquivo automaticamente
+    command: start-dev --import-realm
+    restart: unless-stopped
